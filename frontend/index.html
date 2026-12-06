@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WorkHunter — Локальный ИИ-агент поиска работы</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=12" />
+</head>
+<body>
+  <!-- Activation Gate Overlay (Telegram Access Code) -->
+  <div class="activation-overlay" id="activationOverlay" style="display:none;">
+    <div class="activation-card">
+      <div class="activation-logo" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none" width="36" height="36">
+          <rect width="36" height="36" rx="9" fill="#1D1D1F"/>
+          <path d="M9.5 11.5L13.3 24.5H15.8L18 16.8L20.2 24.5H22.7L26.5 11.5H23.8L21.3 20.8L19.1 13.2H16.9L14.7 20.8L12.2 11.5H9.5Z" fill="#FFFFFF"/>
+        </svg>
+      </div>
+      <h1 class="activation-title">Активация WorkHunter</h1>
+      <p class="activation-sub">
+        Локальный ИИ-агент поиска работы на 200+ открытых источниках (офис, гибрид и удалёнка) + локальная Ollama.
+        Для разблокировки введите кодовое слово из Telegram-канала автора:
+      </p>
+      <a class="activation-tg-btn" id="activationChannelLink" href="https://t.me/I2slim" target="_blank" rel="noopener">
+        ✈️ Получить кодовое слово в Telegram (@I2slim) ↗
+      </a>
+      <form class="activation-form" id="activationForm">
+        <input
+          type="text"
+          id="activationCodeInput"
+          class="activation-input"
+          placeholder="Введите код доступа…"
+          autocomplete="off"
+          required
+        />
+        <div class="activation-error" id="activationErrorBox" style="display:none;"></div>
+        <button type="submit" class="btn btn-coral btn-lg btn-block" id="btnActivateSubmit">
+          🔓 Активировать доступ
+        </button>
+      </form>
+      <div class="activation-foot">
+        Проверка выполняется локально (SHA-256) и сохраняется на вашем ПК. Никакие личные данные никуда не передаются.
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar (macOS style) -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none" width="34" height="34">
+              <rect width="36" height="36" rx="9" fill="#1D1D1F"/>
+              <path d="M9.5 11.5L13.3 24.5H15.8L18 16.8L20.2 24.5H22.7L26.5 11.5H23.8L21.3 20.8L19.1 13.2H16.9L14.7 20.8L12.2 11.5H9.5Z" fill="#FFFFFF"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-name">WorkHunter</div>
+            <div class="brand-sub">Открытая база · 200+ источников</div>
+          </div>
+        </div>
+
+        <div class="candidate-pill" id="sidebarCandidatePill" title="Нажмите, чтобы отредактировать ваш профиль и контакты">
+          <div class="candidate-photo-wrap">
+            <img class="candidate-photo" id="sidebarCandidatePhoto" src="/api/profile/photo" alt="Профиль кандидата" />
+            <span class="avatar-online-dot" aria-hidden="true"></span>
+          </div>
+          <div class="candidate-meta">
+            <div class="candidate-name" id="sidebarCandidateName">Ваш профиль</div>
+            <div class="candidate-role" id="sidebarCandidateRole">Нажмите для настройки</div>
+          </div>
+        </div>
+
+        <nav class="nav-list" id="mainNav">
+          <button class="nav-item active" data-tab="dashboard">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+            </span>
+            <span class="nav-label">Главная</span>
+          </button>
+
+          <button class="nav-item" data-tab="vacancies">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+            </span>
+            <span class="nav-label">Вакансии</span>
+            <span class="nav-badge muted" id="navVacBadge">136+</span>
+          </button>
+
+          <button class="nav-item" data-tab="applications">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/></svg>
+            </span>
+            <span class="nav-label">Отклики</span>
+            <span class="nav-badge accent" id="navAppsBadge" style="display:none;">0</span>
+          </button>
+
+          <button class="nav-item" data-tab="resumes">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+            </span>
+            <span class="nav-label">Резюме</span>
+            <span class="nav-badge muted" id="navResumesBadge">6</span>
+          </button>
+
+          <button class="nav-item" data-tab="portfolio">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </span>
+            <span class="nav-label">Портфолио</span>
+            <span class="nav-badge muted" id="navPortfolioBadge">6</span>
+          </button>
+
+          <button class="nav-item" data-tab="settings">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </span>
+            <span class="nav-label">Настройки</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="status-chips">
+          <div class="status-chip" id="chipSources">
+            <span class="dot green"></span>
+            <span class="chip-text">База: 136+ источников</span>
+          </div>
+          <div class="status-chip" id="chipTelegram">
+            <span class="dot green"></span>
+            <span class="chip-text">TG: каналы + Desktop</span>
+          </div>
+          <div class="status-chip" id="chipOllama">
+            <span class="dot amber"></span>
+            <span class="chip-text">Ollama: проверка…</span>
+          </div>
+        </div>
+        <button class="theme-toggle-btn" id="themeToggleBtn">
+          <span id="themeToggleIcon">🌙</span>
+          <span id="themeToggleLabel">Тёмная тема</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="main-area" id="mainArea">
+      <!-- ==================== TAB 1: DASHBOARD ==================== -->
+      <section class="tab-view active" id="tab-dashboard">
+        <div class="dashboard-grid">
+          <div class="dash-left">
+            <!-- Hero Command Card (Apple Bento minimal) -->
+            <div class="hero-card" id="heroCard">
+              <div class="hero-content">
+                <div class="hero-top-row">
+                  <span class="hero-status-pill" id="heroStatusPill">
+                    <span class="pulse-dot"></span>
+                    <span id="heroStatusText">Агент готов к работе</span>
+                  </span>
+                  <span class="hero-source-tag" id="heroSourceLabel">hh.ru API · Telegram (64+) · Хабр · GetMatch · СНГ · ATS (110+)</span>
+                </div>
+
+                <div class="hero-metric-row">
+                  <div class="hero-big-num" id="heroBigNum">0</div>
+                  <div class="hero-metric-text">
+                    <div class="hero-metric-title" id="heroMetricTitle">вакансий подготовлено к отклику</div>
+                    <div class="hero-metric-sub" id="heroMetricSub">Открытая база из 200+ прямых источников для поиска работы в офисе, гибриде и на удалёнке: hh.ru API, Telegram-каналы, Яндекс/Ozon/Сбер, Хабр Карьера, GetMatch, GeekJob, СНГ, Стартапы, GameDev, ATS-борды и LinkedIn.</div>
+                  </div>
+                </div>
+
+                <div class="hero-progress-wrap" id="heroProgressWrap" style="display:none;">
+                  <div class="hero-progress-bar"><div class="hero-progress-fill" id="heroProgressFill" style="width:0%"></div></div>
+                  <div class="hero-progress-meta" id="heroProgressMeta">Шаг 0 из 0</div>
+                </div>
+
+                <div class="hero-hunt-controls">
+                  <div class="hunt-qty-row">
+                    <span class="hunt-qty-label">Формат</span>
+                    <div class="hunt-grade-chips" id="huntFormatChips">
+                      <button type="button" class="hunt-grade-chip active" data-hunt-format="all">Все форматы</button>
+                      <button type="button" class="hunt-grade-chip" data-hunt-format="remote">Удалёнка</button>
+                      <button type="button" class="hunt-grade-chip" data-hunt-format="hybrid">Гибрид</button>
+                      <button type="button" class="hunt-grade-chip" data-hunt-format="office">Офис</button>
+                    </div>
+                    <input type="text" id="huntCityFilter" class="hunt-city-input" placeholder="Город (Москва, СПб…)" title="Оставьте пустым для поиска по всем городам" />
+                  </div>
+                  <div class="hunt-qty-row">
+                    <span class="hunt-qty-label">Грейд</span>
+                    <div class="hunt-grade-chips" id="huntGradeChips">
+                      <button type="button" class="hunt-grade-chip active" data-hunt-grade="all">Все подходящие</button>
+                      <button type="button" class="hunt-grade-chip" data-hunt-grade="junior_all">Стажёр / Junior</button>
+                      <button type="button" class="hunt-grade-chip" data-hunt-grade="junior">Только Junior</button>
+                      <button type="button" class="hunt-grade-chip" data-hunt-grade="middle">Middle</button>
+                      <button type="button" class="hunt-grade-chip" data-hunt-grade="senior">Senior / Lead</button>
+                    </div>
+                  </div>
+                  <div class="hunt-qty-row">
+                    <span class="hunt-qty-label">Лимит</span>
+                    <div class="hunt-qty-chips" id="huntQtyChips">
+                      <button type="button" class="hunt-qty-chip" data-hunt-qty="10">10</button>
+                      <button type="button" class="hunt-qty-chip active" data-hunt-qty="20">20</button>
+                      <button type="button" class="hunt-qty-chip" data-hunt-qty="30">30</button>
+                      <button type="button" class="hunt-qty-chip" data-hunt-qty="50">50</button>
+                      <button type="button" class="hunt-qty-chip" data-hunt-qty="100">100</button>
+                    </div>
+                    <input type="number" id="huntMaxVacancies" class="hunt-qty-input" value="20" min="1" max="200" title="Точное количество вакансий для проверки за запуск" />
+                  </div>
+                  <div class="hunt-opts-row">
+                    <div class="hunt-mode-seg" id="huntModeSeg" title="Быстрый скоринг проверяет 20 вакансий за ~5 сек; локальная Ollama LLM анализирует каждую глубоко">
+                      <button type="button" class="hunt-mode-btn active" data-hunt-llm="false">Быстро (~5 сек)</button>
+                      <button type="button" class="hunt-mode-btn" data-hunt-llm="true">Ollama LLM</button>
+                    </div>
+                    <label class="hunt-hh-toggle" title="Подключать 110+ прямых ATS-бордов компаний (Greenhouse, Ashby, Lever, SmartRecruiters, Workable), LinkedIn и Global Remote">
+                      <input type="checkbox" id="huntIncludeGlobal" checked />
+                      <span>+ ATS и Global</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="hero-actions">
+                  <button class="btn btn-coral btn-lg" id="btnStartHunt">
+                    Запустить поиск
+                  </button>
+                  <button class="btn btn-outline" id="btnStopHunt" style="display:none;">
+                    Остановить
+                  </button>
+                  <button class="btn btn-outline" id="btnOpenVacancies">
+                    Открыть ленту →
+                  </button>
+                </div>
+              </div>
+
+              <!-- Apple Bento Overview Widgets -->
+              <div class="hero-apple-bento" aria-label="Сводка активов">
+                <div class="bento-mini" data-nav="settings" role="button" tabindex="0">
+                  <div class="bento-mini-top">
+                    <span class="bento-mini-kicker">Открытая база</span>
+                    <span class="bento-mini-val" id="bentoSourcesVal">200+</span>
+                  </div>
+                  <div class="bento-mini-sub">hh.ru API, Telegram (64+), РФ, СНГ, ATS и Global</div>
+                </div>
+                <div class="bento-mini" data-nav="resumes" role="button" tabindex="0">
+                  <div class="bento-mini-top">
+                    <span class="bento-mini-kicker">Профили CV</span>
+                    <span class="bento-mini-val" id="bentoResumesVal">3</span>
+                  </div>
+                  <div class="bento-mini-sub">1-страничные ATS PDF-резюме под каждую вакансию</div>
+                </div>
+                <div class="bento-mini" data-nav="portfolio" role="button" tabindex="0">
+                  <div class="bento-mini-top">
+                    <span class="bento-mini-kicker">Портфолио PDF</span>
+                    <span class="bento-mini-val" id="bentoPortfolioVal">3 пр.</span>
+                  </div>
+                  <div class="bento-mini-sub">Редактируемый дашборд и презентация в PDF</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Platform / Source Switcher -->
+            <div class="card compact-card">
+              <div class="card-head-row">
+                <div>
+                  <div class="micro-label">ОТКРЫТАЯ БАЗА ИСТОЧНИКОВ (ОФИС · ГИБРИД · УДАЛЁНКА · 0 ₽)</div>
+                  <div class="card-sub">Прямой поиск по открытому API hh.ru, Telegram-каналам, карьерным API компаний, IT-площадкам и ATS-бордам</div>
+                </div>
+                <button class="btn-link" id="btnExploreSource">Смотреть вакансии →</button>
+              </div>
+              <div class="source-pills" id="dashSourcePills">
+                <button class="source-pill active" data-source="all">Все источники</button>
+                <button class="source-pill" data-source="local_db">База SQLite</button>
+                <button class="source-pill" data-source="hh_public">hh.ru (API)</button>
+                <button class="source-pill" data-source="telegram_web">Telegram (64+)</button>
+                <button class="source-pill" data-source="getmatch">GetMatch</button>
+                <button class="source-pill" data-source="habr">Хабр Карьера</button>
+                <button class="source-pill" data-source="geekjob">GeekJob</button>
+                <button class="source-pill" data-source="ru_companies">Яндекс / Ozon / Сбер</button>
+                <button class="source-pill" data-source="cis">🌍 СНГ (7 площадок)</button>
+                <button class="source-pill" data-source="startups">🚀 Стартапы</button>
+                <button class="source-pill" data-source="gamedev">🎮 GameDev</button>
+                <button class="source-pill" data-source="ats">ATS Компании (110+)</button>
+                <button class="source-pill" data-source="linkedin">LinkedIn (VPN)</button>
+                <button class="source-pill" data-source="workingnomads">WorkingNomads</button>
+                <button class="source-pill" data-source="wwr">WeWorkRemotely</button>
+                <button class="source-pill" data-source="jobicy">Jobicy</button>
+                <button class="source-pill" data-source="himalayas">Himalayas</button>
+                <button class="source-pill" data-source="remotive">Remotive</button>
+                <button class="source-pill" data-source="remoteok">RemoteOK</button>
+                <button class="source-pill" data-source="arbeitnow">Arbeitnow</button>
+              </div>
+            </div>
+
+            <!-- 4 Minimal Apple Bento Cards -->
+            <div class="stories-grid">
+              <button class="story-card story-navy" data-nav="resumes">
+                <div class="story-head">
+                  <span class="story-ico">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                  </span>
+                  <span class="story-arrow">→</span>
+                </div>
+                <div>
+                  <span class="story-tag">РЕЗЮМЕ</span>
+                  <div class="story-title">Профили CV</div>
+                  <div class="story-desc">Автоподбор и 1-стр. PDF-адаптация под каждую вакансию</div>
+                </div>
+              </button>
+              <button class="story-card story-rose" data-nav="portfolio">
+                <div class="story-head">
+                  <span class="story-ico">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                  </span>
+                  <span class="story-arrow">→</span>
+                </div>
+                <div>
+                  <span class="story-tag">ПОРТФОЛИО</span>
+                  <div class="story-title">Проекты и кейсы</div>
+                  <div class="story-desc">Конструктор портфолио, слайды и PDF-презентация</div>
+                </div>
+              </button>
+              <button class="story-card story-amber" data-nav="vacancies">
+                <div class="story-head">
+                  <span class="story-ico">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+                  </span>
+                  <span class="story-arrow">→</span>
+                </div>
+                <div>
+                  <span class="story-tag">МУЛЬТИПОИСК</span>
+                  <div class="story-title">Офис · Гибрид · Remote</div>
+                  <div class="story-desc">hh.ru API, TG, Хабр, GetMatch, ATS и поиск по городам</div>
+                </div>
+              </button>
+              <button class="story-card story-emerald" data-nav="applications">
+                <div class="story-head">
+                  <span class="story-ico">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  </span>
+                  <span class="story-arrow">→</span>
+                </div>
+                <div>
+                  <span class="story-tag">АВТООТКЛИК</span>
+                  <div class="story-title">HR-почта и Telegram</div>
+                  <div class="story-desc">Прямые письма, CV + Портфолио PDF и автозаполнение форм</div>
+                </div>
+              </button>
+            </div>
+
+            <!-- Live Hunt Activity Feed -->
+            <div class="card">
+              <div class="card-head-row">
+                <div>
+                  <div class="micro-label">ЖУРНАЛ ИИ-АГЕНТА</div>
+                  <div class="card-title-sm">Последняя активность и проверки</div>
+                </div>
+                <span class="muted-text" id="huntLastRunLabel">Ещё не запускался</span>
+              </div>
+              <div class="activity-list" id="dashActivityList">
+                <div class="empty-inline">
+                  Нажмите <strong>«Запустить поиск»</strong> — агент автоматически пройдётся по вашим пресетам по собственной базе из 136+ открытых источников (Telegram, GameDev Remote, СНГ, Яндекс/Ozon/Сбер, GetMatch, Хабр, GeekJob, 70+ ATS), извлечёт реальные контакты HR и соберёт готовые отклики.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dashboard Right Column -->
+          <div class="dash-right">
+            <!-- Funnel Summary Card -->
+            <div class="card funnel-card">
+              <div class="micro-label">ВОРОНКА ПОИСКА</div>
+              <div class="funnel-big">
+                <span id="statPreparedBig">0</span>
+                <span class="funnel-unit">готово к отправке</span>
+              </div>
+              <div class="funnel-grid">
+                <div class="funnel-stat">
+                  <div class="funnel-stat-num" id="statChecked24">0</div>
+                  <div class="funnel-stat-label">Проверено (24ч)</div>
+                </div>
+                <div class="funnel-stat">
+                  <div class="funnel-stat-num" id="statApplied">0</div>
+                  <div class="funnel-stat-label">Откликнулся</div>
+                </div>
+                <div class="funnel-stat">
+                  <div class="funnel-stat-num green-text" id="statInterviews">0</div>
+                  <div class="funnel-stat-label">Собесов</div>
+                </div>
+                <div class="funnel-stat">
+                  <div class="funnel-stat-num muted-num" id="statFiltered">0</div>
+                  <div class="funnel-stat-label">Отсеяно ИИ</div>
+                </div>
+              </div>
+              <div class="conversion-row">
+                <span>Конверсия в собес</span>
+                <strong id="statConversion">0%</strong>
+              </div>
+              <button class="btn btn-coral btn-block" id="btnGoTracker">Открыть трекер откликов</button>
+            </div>
+
+            <!-- Quick Search by Resumes -->
+            <div class="card">
+              <div class="micro-label">БЫСТРЫЙ ПОИСК ПО ТРЕКАМ</div>
+              <div class="card-sub">Один клик — поиск по своей открытой базе с ИИ-оценкой</div>
+              <div class="quick-tracks" id="dashQuickTracks"></div>
+            </div>
+
+            <!-- Own Open-Sources Database Card -->
+            <div class="card rose-tint-card" id="dashSourcesCard">
+              <div class="micro-label">ОТКРЫТАЯ БАЗА ИСТОЧНИКОВ (200+ · 0 ₽)</div>
+              <div class="card-title-sm" id="dashSourcesTitle">200+ открытых источников активны</div>
+              <p class="card-sub" id="dashSourcesDesc">
+                hh.ru API, 64+ Telegram-каналов (без API), Яндекс/Ozon/Сбер, GetMatch, Хабр, GeekJob, СНГ, Стартапы, GameDev, 110+ ATS-компаний и Global. Можно добавлять сотни своих каналов и компаний.
+              </p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                <button class="btn btn-coral btn-sm" id="btnDashSyncFast">🔄 Обновить базу</button>
+                <button class="btn btn-outline btn-sm" data-nav="settings">Управлять (200+) →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: VACANCIES (OWN OPEN DATABASE) ==================== -->
+      <section class="tab-view" id="tab-vacancies">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Поиск вакансий (200+ открытых источников)</h1>
+            <p class="page-sub">Удалёнка, гибрид и офис в любом городе: hh.ru (API), Telegram (64+ каналов), Хабр Карьера, GetMatch, GeekJob, Яндекс/Ozon/Сбер, СНГ, Стартапы, GameDev, 110+ ATS-компаний и Global</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-outline" id="btnShowCached">База SQLite (<span id="cachedCountBadge">0</span>)</button>
+            <button class="btn btn-coral" id="btnHuntFromFeed">Поиск по пресетам</button>
+          </div>
+        </div>
+
+        <!-- Search Bar & Quick Preset Chips -->
+        <div class="card search-bar-card">
+          <form class="search-form" id="vacancySearchForm">
+            <div class="search-input-wrap">
+              <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input type="text" id="filterSearch" class="search-input" placeholder="Любая профессия: Project Manager, Python, Аналитик, Дизайнер, Маркетолог, Менеджер…" value="Project Manager" />
+            </div>
+            <button type="submit" class="btn btn-coral">Найти</button>
+          </form>
+          <div class="quick-grade-bar" id="feedQuickGrades">
+            <span class="muted-text" style="font-weight:600;">Грейд</span>
+            <button type="button" class="qgrade-chip active" data-qgrade="all">Все подходящие</button>
+            <button type="button" class="qgrade-chip" data-qgrade="junior_all">Стажёр / Junior</button>
+            <button type="button" class="qgrade-chip" data-qgrade="junior">Только Junior</button>
+            <button type="button" class="qgrade-chip" data-qgrade="middle">Middle</button>
+            <button type="button" class="qgrade-chip" data-qgrade="senior">Senior / Lead</button>
+          </div>
+          <div class="preset-chips-row" id="feedPresetChips"></div>
+        </div>
+
+        <div class="vacancies-layout">
+          <!-- Filters Sidebar -->
+          <aside class="card filters-sidebar">
+            <div class="filters-head">
+              <strong>Фильтры</strong>
+              <button class="btn-link sm" id="btnResetFilters">Сбросить</button>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label">Формат работы (не только удалёнка)</label>
+              <div class="check-pills" id="filterWorkFormat">
+                <label class="check-pill"><input type="checkbox" value="remote" checked /> <span>Удалёнка</span></label>
+                <label class="check-pill"><input type="checkbox" value="hybrid" checked /> <span>Гибрид</span></label>
+                <label class="check-pill"><input type="checkbox" value="office" checked /> <span>Офис</span></label>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label">Город (для офиса / гибрида)</label>
+              <input type="text" id="filterCity" class="input-field" placeholder="Например: Москва, СПб, Казань, Алматы…" />
+              <div class="city-quick-chips" id="filterCityChips">
+                <button type="button" class="city-chip active" data-city="">Любой</button>
+                <button type="button" class="city-chip" data-city="Москва">Москва</button>
+                <button type="button" class="city-chip" data-city="Санкт-Петербург">СПб</button>
+                <button type="button" class="city-chip" data-city="Казань">Казань</button>
+                <button type="button" class="city-chip" data-city="Новосибирск">Новосибирск</button>
+                <button type="button" class="city-chip" data-city="Алматы">Алматы</button>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label">Открытые источники</label>
+              <div class="check-pills" id="filterSources">
+                <label class="check-pill"><input type="checkbox" value="hh_public" checked /> <span>hh.ru (API · Все форматы)</span></label>
+                <label class="check-pill"><input type="checkbox" value="telegram_web" checked /> <span>Telegram (64+)</span></label>
+                <label class="check-pill"><input type="checkbox" value="getmatch" checked /> <span>GetMatch</span></label>
+                <label class="check-pill"><input type="checkbox" value="habr" checked /> <span>Хабр Карьера</span></label>
+                <label class="check-pill"><input type="checkbox" value="geekjob" checked /> <span>GeekJob</span></label>
+                <label class="check-pill"><input type="checkbox" value="ru_companies" checked /> <span>Яндекс / Ozon / Сбер</span></label>
+                <label class="check-pill"><input type="checkbox" value="cis" checked /> <span>🌍 СНГ (7 площадок)</span></label>
+                <label class="check-pill"><input type="checkbox" value="startups" checked /> <span>🚀 Стартапы</span></label>
+                <label class="check-pill"><input type="checkbox" value="gamedev" checked /> <span>🎮 GameDev</span></label>
+                <label class="check-pill"><input type="checkbox" value="ats" checked /> <span>ATS Компании (110+)</span></label>
+                <label class="check-pill"><input type="checkbox" value="workingnomads" checked /> <span>WorkingNomads</span></label>
+                <label class="check-pill"><input type="checkbox" value="wwr" checked /> <span>WeWorkRemotely</span></label>
+                <label class="check-pill"><input type="checkbox" value="jobicy" checked /> <span>Jobicy</span></label>
+                <label class="check-pill"><input type="checkbox" value="remotive" checked /> <span>Remotive</span></label>
+                <label class="check-pill"><input type="checkbox" value="himalayas" /> <span>Himalayas</span></label>
+                <label class="check-pill"><input type="checkbox" value="remoteok" /> <span>RemoteOK</span></label>
+                <label class="check-pill"><input type="checkbox" value="arbeitnow" /> <span>Arbeitnow</span></label>
+                <label class="check-pill"><input type="checkbox" value="linkedin" /> <span>LinkedIn (VPN)</span></label>
+                <label class="check-pill"><input type="checkbox" value="local_db" /> <span>Только база SQLite</span></label>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label">Регион поиска</label>
+              <select id="filterLocation" class="input-select">
+                <option value="russia" selected>Россия (РФ)</option>
+                <option value="any">Любая страна</option>
+                <option value="cis">СНГ</option>
+              </select>
+              <label class="inline-check mt-6">
+                <input type="checkbox" id="filterWorldwide" />
+                <span>+ Глобальная удалёнка (Worldwide)</span>
+              </label>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label">Грейд</label>
+              <div class="check-pills" id="filterGrade">
+                <label class="check-pill"><input type="checkbox" value="trainee" /> <span>Intern</span></label>
+                <label class="check-pill"><input type="checkbox" value="junior" /> <span>Junior</span></label>
+                <label class="check-pill"><input type="checkbox" value="middle" /> <span>Middle</span></label>
+                <label class="check-pill"><input type="checkbox" value="senior" /> <span>Senior</span></label>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label">Период</label>
+              <select id="filterPeriod" class="input-select">
+                <option value="day">За последние 24 часа</option>
+                <option value="week">За неделю</option>
+                <option value="month" selected>За месяц</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label">Сортировка</label>
+              <select id="filterSort" class="input-select">
+                <option value="ai_score" selected>Сначала лучший AI Match</option>
+                <option value="newest">Сначала свежие</option>
+                <option value="salary">По зарплате</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label">Мин. зарплата (в USD)</label>
+              <input type="number" id="filterSalaryFrom" class="input-field" placeholder="Например: 1500" min="0" step="100" />
+            </div>
+
+            <div class="filter-group">
+              <label class="inline-check">
+                <input type="checkbox" id="filterHideRejected" />
+                <span>Скрывать отсеянные ИИ-фильтром</span>
+              </label>
+              <label class="inline-check mt-6">
+                <input type="checkbox" id="filterDirectOnly" />
+                <span>Только прямой контакт</span>
+              </label>
+            </div>
+
+            <button class="btn btn-coral btn-block" id="btnApplyFilters">Применить фильтры</button>
+          </aside>
+
+          <!-- Vacancies Feed Column -->
+          <div class="vacancies-feed-col">
+            <div id="feedWarningsBox" class="status-box" style="display:none;margin-bottom:12px;"></div>
+            <div class="feed-meta-bar">
+              <div id="feedResultCount" class="muted-text">Загрузка вакансий…</div>
+              <div class="pagination-controls" id="feedPagination"></div>
+            </div>
+            <div class="vacancies-list" id="vacanciesList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: APPLICATIONS (3-COL SIZIPH TRACKER) ==================== -->
+      <section class="tab-view" id="tab-applications">
+        <!-- Batch Automation Pipeline Bar -->
+        <div class="card batch-bar-card">
+          <div class="batch-bar-top">
+            <div>
+              <div class="micro-label" style="margin-bottom:3px;">АВТОМАТИЗАЦИЯ ПОДГОТОВЛЕННЫХ ОТКЛИКОВ</div>
+              <div class="batch-bar-sub" id="batchSummaryText">Загрузка подготовленных вакансий…</div>
+              <label class="inline-check mt-6" title="По умолчанию портфолио отправляется ссылкой на открытый документ в письме и 1-стр. резюме. Включите, только если нужно также прикрепить 2-й PDF-файл.">
+                <input type="checkbox" id="batchAttachPortfolio" />
+                <span>Также прикреплять PDF-файл Портфолио (по умолчанию идёт ссылкой на открытый документ)</span>
+              </label>
+            </div>
+            <div class="batch-bar-actions">
+              <button class="btn btn-outline btn-sm" id="btnBatchFindEmails" title="Найти корпоративные HR-почты через Google Поиск + сайт компании">
+                1. Поиск почт HR
+              </button>
+              <button class="btn btn-outline btn-xs" id="btnBatchRefindAll" title="Повторно прогнать поиск через Google для всех подготовленных (включая ранее проверенные)">
+                ↻ Переискать
+              </button>
+              <button class="btn btn-soft btn-sm" id="btnBatchSendLetters" title="Отправить сопроводительные письма + адаптированные PDF-CV на все найденные почты HR">
+                2. Письма на почту
+              </button>
+              <button class="btn btn-tg btn-sm" id="btnBatchSendTelegrams" title="Отправить короткие сопроводительные + адаптированные PDF-CV всем найденным @telegram рекрутерам">
+                3. В Telegram
+              </button>
+              <button class="btn btn-outline btn-sm" id="btnOpenAutofillModal" title="Открыть Google Form, Playrix или любую ATS-форму в видимом браузере и заполнить поля + прикрепить PDF-CV">
+                📝 Google Form / Playrix
+              </button>
+              <button class="btn btn-coral btn-sm" id="btnBatchAutoApply" title="Автоотклик на все подготовленные вакансии через корпоративную почту HR и Telegram">
+                Автоотклик на все
+              </button>
+              <button class="btn btn-dark btn-sm" id="btnBatchStop" style="display:none;">
+                Остановить
+              </button>
+            </div>
+          </div>
+
+          <div class="batch-progress-panel" id="batchProgressPanel" style="display:none;">
+            <div class="batch-prog-head">
+              <strong id="batchProgTitle">Выполняется…</strong>
+              <span class="muted-text" id="batchProgCounters">0 / 0</span>
+            </div>
+            <div class="batch-prog-track"><div class="batch-prog-fill" id="batchProgFill" style="width:0%"></div></div>
+            <div class="muted-text" id="batchProgCurrent"></div>
+            <div class="batch-events-list" id="batchEventsList"></div>
+          </div>
+        </div>
+
+        <div class="tracker-shell">
+          <!-- Col 1: Filters & Stats -->
+          <div class="card tracker-col-left">
+            <div class="tracker-search-box">
+              <input type="text" id="trackerSearch" class="input-field" placeholder="Вакансия, компания…" />
+            </div>
+
+            <div class="tracker-stage-tabs" id="trackerStageTabs">
+              <button class="stage-tab active" data-stage="active"><span>Все активные</span><span class="cnt" id="cnt-active">0</span></button>
+              <button class="stage-tab" data-stage="prepared"><span>Подготовлено</span><span class="cnt accent" id="cnt-prepared">0</span></button>
+              <button class="stage-tab" data-stage="applied"><span>Откликнулся</span><span class="cnt" id="cnt-applied">0</span></button>
+              <button class="stage-tab" data-stage="viewed"><span>Просмотрено</span><span class="cnt" id="cnt-viewed">0</span></button>
+              <button class="stage-tab" data-stage="interview"><span>Собеседование</span><span class="cnt green" id="cnt-interview">0</span></button>
+              <button class="stage-tab" data-stage="test_task"><span>Тестовое</span><span class="cnt" id="cnt-test_task">0</span></button>
+              <button class="stage-tab" data-stage="offer"><span>Оффер</span><span class="cnt green" id="cnt-offer">0</span></button>
+              <button class="stage-tab" data-stage="rejected"><span>Отказы</span><span class="cnt" id="cnt-rejected">0</span></button>
+              <div class="stage-divider"></div>
+              <button class="stage-tab muted-tab" data-stage="filtered_out"><span>Отсеяно фильтром</span><span class="cnt" id="cnt-filtered_out">0</span></button>
+            </div>
+
+            <div class="tracker-resume-filter">
+              <label class="filter-label">Фильтр по резюме</label>
+              <select id="trackerResumeFilter" class="input-select">
+                <option value="all">Все резюме</option>
+              </select>
+            </div>
+
+            <div class="tracker-mini-stats">
+              <div class="micro-label">ИТОГО ПО ВОРОНКЕ</div>
+              <div class="mini-stat-row"><span>Откликов отправлено</span><strong id="trStatSent">0</strong></div>
+              <div class="mini-stat-row"><span>Приглашений</span><strong id="trStatInv">0</strong></div>
+              <div class="mini-stat-row"><span>Конверсия</span><strong id="trStatConv">0%</strong></div>
+            </div>
+
+            <button class="btn btn-tg btn-sm btn-block" id="btnTrackerScanTg">📡 Сканировать Telegram-каналы</button>
+          </div>
+
+          <!-- Col 2: Applications List -->
+          <div class="card tracker-col-list" id="trackerListCol">
+            <div class="empty-state">Загрузка откликов…</div>
+          </div>
+
+          <!-- Col 3: Selected Application Workspace -->
+          <div class="card tracker-col-detail" id="trackerDetailCol">
+            <div class="empty-state">
+              <div class="empty-icon">💼</div>
+              <div class="empty-title">Выберите отклик</div>
+              <div class="empty-sub">Здесь можно отредактировать сопроводительное письмо, сменить статус воронки, отправить на HR-почту или в Telegram (Desktop / Бот).</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: RESUMES VAULT ==================== -->
+      <section class="tab-view" id="tab-resumes">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" id="resumesPageTitle">Ваши резюме (ATS PDF)</h1>
+            <p class="page-sub">Создавайте и редактируйте неограниченное число профилей резюме под разные роли. ИИ-агент автоматически подбирает лучшее резюме под каждую вакансию и собирает 1-страничный PDF.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-outline" data-nav="settings">👤 Профиль и фото</button>
+            <button class="btn btn-coral" id="btnNewResume">+ Добавить резюме</button>
+          </div>
+        </div>
+
+        <div class="resumes-layout">
+          <div class="resumes-list-col" id="resumesListCol"></div>
+          <div class="card resume-detail-col" id="resumeDetailCol"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4.5: PORTFOLIO DASHBOARD & PRESENTATION ==================== -->
+      <section class="tab-view" id="tab-portfolio">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Портфолио проектов</h1>
+            <p class="page-sub">Редактируемый дашборд ваших проектов и PDF-презентация (A4 Landscape) для отправки вместе с резюме.</p>
+          </div>
+          <div class="header-actions" style="flex-wrap:wrap;">
+            <div class="port-mode-seg" id="portfolioModeSeg">
+              <button type="button" class="port-mode-btn active" data-port-mode="dashboard">Дашборд</button>
+              <button type="button" class="port-mode-btn" data-port-mode="presentation">Презентация</button>
+            </div>
+            <button type="button" class="btn btn-soft" id="btnEditPortfolioProjects">✏️ Редактировать проекты</button>
+            <a class="btn btn-coral" href="/api/portfolio/pdf" download="Portfolio.pdf">Скачать PDF</a>
+            <a class="btn btn-outline" href="/api/portfolio/presentation.html" target="_blank" rel="noopener">Слайды в окне ↗</a>
+            <button class="btn btn-outline" id="btnExportPortfolioPdf">Обновить PDF</button>
+          </div>
+        </div>
+
+        <div class="card compact-card" style="margin-bottom:14px;">
+          <div class="card-head-row" style="align-items:center;margin-bottom:8px;">
+            <div>
+              <div class="micro-label" style="margin:0;">🔗 ОТКРЫТАЯ ССЫЛКА НА ПРОСМОТР ПОРТФОЛИО (ВМЕСТО ТЯЖЁЛОГО PDF-ФАЙЛА)</div>
+              <div class="card-sub" style="margin-top:3px;">
+                Вставьте публичную ссылку на ваше портфолио (Google Drive / Яндекс Диск / Notion / GitHub). WorkHunter автоматически вставит её в <strong>1-страничные PDF-резюме</strong>, во все <strong>сопроводительные письма</strong>, <strong>Telegram-пакеты</strong> и <strong>автозаполнение форм</strong>.
+              </div>
+            </div>
+          </div>
+          <div class="input-with-btn" style="margin-bottom:8px;">
+            <input type="url" id="portfolioDocUrlInput" class="input-field" placeholder="https://drive.google.com/file/d/.../view  или  https://disk.yandex.ru/i/...  или  https://notion.site/..." />
+            <button type="button" class="btn btn-coral btn-sm" id="btnSavePortfolioDocUrl">Сохранить ссылку</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnCopyPortfolioDocUrl">Копировать</button>
+            <a class="btn btn-outline btn-sm" id="btnOpenPortfolioDocUrl" href="#" target="_blank" rel="noopener" style="display:none;">Открыть ↗</a>
+          </div>
+          <div class="muted-text" id="portfolioDocUrlStatus" style="font-size:12px;">
+            Как сделать за 30 сек: нажмите <strong>«Скачать PDF»</strong> выше → загрузите <code>Portfolio.pdf</code> в Google Drive или Яндекс Диск → откройте доступ по ссылке → вставьте ссылку сюда.
+          </div>
+        </div>
+
+        <div id="portfolioDashboardView">
+          <div class="empty-state card">Загружаем дашборд портфолио…</div>
+        </div>
+
+        <div id="portfolioPresentationView" style="display:none;">
+          <div class="card port-deck-shell">
+            <div class="port-deck-bar">
+              <button type="button" class="btn btn-outline btn-sm" id="btnSlidePrev">← Предыдущий</button>
+              <span class="port-slide-counter" id="portSlideCounter">Слайд 1</span>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button type="button" class="btn btn-outline btn-sm" id="btnSlideNext">Следующий →</button>
+                <a class="btn btn-coral btn-sm" href="/api/portfolio/pdf" download="Portfolio.pdf">Скачать PDF</a>
+              </div>
+            </div>
+            <div class="port-slide-stage" id="portSlideStage"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: SETTINGS ==================== -->
+      <section class="tab-view" id="tab-settings">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Профиль, ИИ-агент и настройки</h1>
+            <p class="page-sub">Заполните свой профиль и предпочтения (удалёнка / гибрид / офис и города), подключите локальную Ollama, почту HR и Telegram.</p>
+          </div>
+          <button class="btn btn-coral" id="btnSaveSettingsTop">Сохранить настройки</button>
+        </div>
+
+        <div class="settings-layout">
+          <aside class="settings-subnav">
+            <a href="#sec-profile" class="subnav-item active">00 · Ваш профиль</a>
+            <a href="#sec-filter" class="subnav-item">01 · ИИ-фильтр</a>
+            <a href="#sec-sources" class="subnav-item">02 · Источники (200+)</a>
+            <a href="#sec-llm" class="subnav-item">03 · Ollama / ИИ</a>
+            <a href="#sec-smtp" class="subnav-item">04 · Почта HR (SMTP)</a>
+            <a href="#sec-telegram" class="subnav-item">05 · Telegram (3 режима)</a>
+            <a href="#sec-presets" class="subnav-item">06 · Автопоиск</a>
+            <a href="#sec-appearance" class="subnav-item">07 · Оформление</a>
+          </aside>
+
+          <div class="settings-sections">
+            <!-- 00: Candidate Profile & Photo -->
+            <div class="card settings-card" id="sec-profile">
+              <div class="micro-label">00 · ПРОФИЛЬ КАНДИДАТА, ФОТО И ФОРМАТЫ РАБОТЫ</div>
+              <h2 class="settings-title">Ваши контакты, города и предпочтительные форматы работы</h2>
+              <p class="card-sub">Эти данные автоматически подставляются в 1-страничные PDF-резюме, портфолио, сопроводительные письма, автозаполнение анкет и ИИ-скоринг.</p>
+
+              <div class="profile-photo-row">
+                <img class="profile-photo-preview" id="profilePhotoPreview" src="/api/profile/photo" alt="Аватар кандидата" />
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:700;font-size:13.5px;margin-bottom:4px;">Фотография для резюме и портфолио (опционально)</div>
+                  <div class="muted-text" style="font-size:12px;margin-bottom:8px;">Хранится только локально в папке <code>data/</code> на вашем ПК (JPG / PNG / WEBP до 5 МБ).</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <label class="btn btn-outline btn-xs" style="cursor:pointer;">
+                      📷 Загрузить фото
+                      <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp" style="display:none;" />
+                    </label>
+                    <button type="button" class="btn btn-outline btn-xs" id="btnRemoveProfilePhoto">Сбросить</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label class="field-label">Имя и фамилия (RU)</label>
+                  <input type="text" id="profFullName" class="input-field" placeholder="Например: Алексей Смирнов" />
+                </div>
+                <div class="form-row">
+                  <label class="field-label">Имя и фамилия латиницей (для EN-форм и файлов PDF)</label>
+                  <input type="text" id="profFullNameEn" class="input-field" placeholder="Например: Alexey Smirnov" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label class="field-label">Заголовок профиля (в сайдбаре и портфолио)</label>
+                  <input type="text" id="profHeadline" class="input-field" placeholder="PM · Product Analyst · Python Dev" />
+                </div>
+                <div class="form-row">
+                  <label class="field-label">Ваш город и страна</label>
+                  <input type="text" id="profCity" class="input-field" placeholder="Москва" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <label class="field-label">Предпочтительные форматы работы (учитывается в ИИ-скоринге)</label>
+                <div class="check-pills" id="profWorkFormats">
+                  <label class="check-pill"><input type="checkbox" value="remote" checked /> <span>Удалёнка</span></label>
+                  <label class="check-pill"><input type="checkbox" value="hybrid" checked /> <span>Гибрид</span></label>
+                  <label class="check-pill"><input type="checkbox" value="office" checked /> <span>Офис</span></label>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label class="field-label">Целевые города для офиса/гибрида (через запятую, пусто = любой)</label>
+                  <input type="text" id="profTargetCities" class="input-field" placeholder="Москва, Санкт-Петербург" />
+                </div>
+                <div class="form-row">
+                  <label class="field-label">Уровень английского и целевые грейды</label>
+                  <div style="display:flex;gap:8px;">
+                    <select id="profEnglish" class="input-select" style="width:120px;">
+                      <option value="none">Без EN</option>
+                      <option value="A2">A2</option>
+                      <option value="B1">B1</option>
+                      <option value="B2" selected>B2</option>
+                      <option value="C1">C1</option>
+                      <option value="C2">C2</option>
+                    </select>
+                    <input type="text" id="profTargetGrades" class="input-field" placeholder="intern, junior, middle" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label class="field-label">Email</label>
+                  <input type="email" id="profEmail" class="input-field" placeholder="you@example.com" />
+                </div>
+                <div class="form-row">
+                  <label class="field-label">Телефон</label>
+                  <input type="text" id="profPhone" class="input-field" placeholder="+7 (900) 000-00-00" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label class="field-label">Telegram (@username)</label>
+                  <input type="text" id="profTelegram" class="input-field" placeholder="@your_telegram" />
+                </div>
+                <div class="form-row">
+                  <label class="field-label">GitHub / Сайт / LinkedIn</label>
+                  <input type="url" id="profGithub" class="input-field" placeholder="https://github.com/username" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label class="field-label">Образование</label>
+                  <input type="text" id="profEducation" class="input-field" placeholder="ВУЗ, специальность, год" />
+                </div>
+                <div class="form-row">
+                  <label class="field-label">Языки</label>
+                  <input type="text" id="profLanguages" class="input-field" placeholder="Русский — родной; Английский — B2" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label class="field-label">Опыт работы (лет) и зарплатные ожидания</label>
+                  <div style="display:flex;gap:8px;">
+                    <input type="text" id="profExpYears" class="input-field" style="width:90px;" placeholder="3" />
+                    <input type="text" id="profSalaryExp" class="input-field" placeholder="Обсуждается по итогам интервью" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="field-label">Курсы / сертификаты</label>
+                  <input type="text" id="profCourses" class="input-field" placeholder="Профильные курсы" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 01: AI Filter -->
+            <div class="card settings-card" id="sec-filter">
+              <div class="micro-label">01 · ИИ-ФИЛЬТР</div>
+              <h2 class="settings-title">Опишите словами, какие вакансии подходят, а какие отсеивать</h2>
+              <p class="card-sub">ИИ-агент учитывает эти правила при скоринге и отсеве вакансий в «Отсеяно ИИ».</p>
+
+              <div class="form-row">
+                <label class="field-label">Текстовые правила для ИИ-агента</label>
+                <textarea id="setAiFilterRules" class="input-textarea" rows="8"></textarea>
+              </div>
+
+              <div class="form-row">
+                <label class="field-label">Жёсткие стоп-слова (через запятую — отсеиваются мгновенно)</label>
+                <input type="text" id="setStopKeywords" class="input-field" placeholder="1с, холодные звонки, бухгалтер, вахта…" />
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label class="field-label">Минимальный AI Match для автоподготовки отклика: <strong id="minScoreVal">60%</strong></label>
+                  <input type="range" id="setMinScore" min="35" max="90" step="5" value="60" class="range-input" />
+                </div>
+                <div class="form-row">
+                  <label class="field-label">Стиль сопроводительных писем по умолчанию</label>
+                  <select id="setDefaultTone" class="input-select">
+                    <option value="balanced">Уверенный деловой (универсальный)</option>
+                    <option value="startup">Энергичный / Продуктовый стартап</option>
+                    <option value="telegram_short">Короткий для Telegram / прямого HR</option>
+                  </select>
+                </div>
+              </div>
+
+              <label class="inline-check">
+                <input type="checkbox" id="setAutoLetter" checked />
+                <span>Автоматически генерировать сопроводительное письмо для подходящих вакансий во время ИИ-охоты</span>
+              </label>
+
+              <div class="form-row mt-12">
+                <label class="field-label">🔗 Ссылка на открытый документ портфолио (автоматически вставляется в 1-стр. резюме, письма и формы)</label>
+                <input type="url" id="setPortfolioDocUrl" class="input-field" placeholder="https://drive.google.com/file/d/.../view или https://disk.yandex.ru/i/..." />
+              </div>
+            </div>
+
+            <!-- 02: Own Open-Sources Database (replaces paid Hirify) -->
+            <div class="card settings-card" id="sec-sources">
+              <div class="micro-label">02 · СОБСТВЕННАЯ БАЗА ОТКРЫТЫХ ИСТОЧНИКОВ (0 ₽ · БЕЗ HIRIFY)</div>
+              <h2 class="settings-title">Прямой парсинг открытых площадок, Telegram-каналов и ATS-бордов</h2>
+              <p class="card-sub">
+                Заменяет платный <code>hirify.me</code>: все компании, зарплаты, прямые ссылки и контакты HR (<code>@telegram</code> / <code>email</code>) извлекаются напрямую из открытых источников и индексируются в вашей локальной базе SQLite. Вы можете расширять базу до <strong>700+ источников</strong> в один клик.
+              </p>
+
+              <div class="sources-kpi-grid" id="sourcesKpiGrid">
+                <div class="sources-kpi-tile"><div class="sources-kpi-num" id="srcKpiActive">200+</div><div class="sources-kpi-lbl">Активных источников</div></div>
+                <div class="sources-kpi-tile"><div class="sources-kpi-num" id="srcKpiTg">64</div><div class="sources-kpi-lbl">Telegram-каналов</div></div>
+                <div class="sources-kpi-tile"><div class="sources-kpi-num" id="srcKpiCis">30+</div><div class="sources-kpi-lbl">🌍 СНГ ист.</div></div>
+                <div class="sources-kpi-tile"><div class="sources-kpi-num" id="srcKpiStartups">45+</div><div class="sources-kpi-lbl">🚀 Стартапы</div></div>
+                <div class="sources-kpi-tile"><div class="sources-kpi-num" id="srcKpiGamedev">36</div><div class="sources-kpi-lbl">🎮 GameDev ист.</div></div>
+                <div class="sources-kpi-tile"><div class="sources-kpi-num" id="srcKpiAts">110+</div><div class="sources-kpi-lbl">ATS-бордов</div></div>
+                <div class="sources-kpi-tile"><div class="sources-kpi-num" id="srcKpiVacs">0</div><div class="sources-kpi-lbl">Вакансий в базе</div></div>
+              </div>
+
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+                <button type="button" class="btn btn-coral btn-sm" id="btnSyncSourcesFast">⚡ Быстрая синхр. (СНГ + Стартапы + РФ + TG)</button>
+                <button type="button" class="btn btn-soft btn-sm" id="btnSyncSourcesCis">🌍 Синхр. СНГ</button>
+                <button type="button" class="btn btn-soft btn-sm" id="btnSyncSourcesStartups">🚀 Синхр. Стартапы</button>
+                <button type="button" class="btn btn-soft btn-sm" id="btnSyncSourcesGamedev">🎮 Синхр. GameDev</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btnSyncSourcesAts">🏢 Синхр. ATS (110+)</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btnSyncSourcesAll">🌐 Все 200+ источников</button>
+                <button type="button" class="btn btn-dark btn-sm" id="btnSyncSourcesStop" style="display:none;">Остановить</button>
+              </div>
+
+              <div class="batch-progress-panel" id="sourcesSyncPanel" style="display:none;margin-bottom:12px;">
+                <div class="batch-prog-head">
+                  <strong id="srcSyncTitle">Синхронизация…</strong>
+                  <span class="muted-text" id="srcSyncCounters">0 / 0</span>
+                </div>
+                <div class="batch-prog-track"><div class="batch-prog-fill" id="srcSyncFill" style="width:0%"></div></div>
+                <div class="muted-text" id="srcSyncCurrent"></div>
+                <div class="batch-events-list" id="srcSyncEvents"></div>
+              </div>
+
+              <div class="sources-toolbar">
+                <select id="srcFilterKind" class="input-select" style="width:auto;min-width:210px;">
+                  <option value="all">Все типы источников (200+)</option>
+                  <option value="cis">🌍 СНГ (7 площадок + TG + СНГ-компании)</option>
+                  <option value="startups">🚀 Стартапы Remote (7 площадок + AI/Web3 ATS + TG)</option>
+                  <option value="gamedev">🎮 GameDev (площадки + студии + TG)</option>
+                  <option value="telegram_web">Telegram-каналы (64+, t.me/s/)</option>
+                  <option value="cis_board">СНГ площадки (Dev.by, Djinni, Remocate, Vseti, Budu, Rabota.by, Jobs.ge)</option>
+                  <option value="startup_board">Стартап-площадки (Startup.jobs, HN, RWFA, RFJ, Web3, Jobspresso)</option>
+                  <option value="gamedev_board">GameDev площадки (InGameJob, RemoteGameJobs, GameJobs)</option>
+                  <option value="ru_company">Карьерные API компаний РФ</option>
+                  <option value="ru_board">IT-площадки РФ</option>
+                  <option value="ats">ATS-борды компаний (Greenhouse/Ashby/Lever/SR/Workable/Recruitee/RSS)</option>
+                  <option value="global_board">Global удалённые площадки</option>
+                </select>
+                <input type="text" id="srcSearchInput" class="input-field" style="flex:1;min-width:160px;" placeholder="Фильтр по названию, @каналу или компании…" />
+              </div>
+
+              <div class="sources-list-box" id="openSourcesList">
+                <div class="muted-text" style="padding:12px;">Загрузка списка открытых источников…</div>
+              </div>
+
+              <div class="sources-add-box">
+                <div class="micro-label" style="margin-bottom:6px;">ДОБАВИТЬ СВОИ ИСТОЧНИКИ (1 ИЛИ МАССОВО ДО 500 ЗА РАЗ)</div>
+                <div class="form-grid-2">
+                  <div class="form-row" style="margin-bottom:8px;">
+                    <label class="field-label">Тип источника по умолчанию</label>
+                    <select id="newSourceKind" class="input-select">
+                      <option value="telegram_web">Telegram-канал (@username или t.me/...)</option>
+                      <option value="ats_greenhouse">Greenhouse компания (slug или boards.greenhouse.io/...)</option>
+                      <option value="ats_ashby">Ashby компания (slug или jobs.ashbyhq.com/...)</option>
+                      <option value="ats_lever">Lever компания (slug или jobs.lever.co/...)</option>
+                      <option value="ats_smartrecruiters">SmartRecruiters компания (slug)</option>
+                      <option value="ats_workable">Workable компания (slug или apply.workable.com/...)</option>
+                      <option value="ats_recruitee">Recruitee компания (slug или slug.recruitee.com)</option>
+                      <option value="rss_feed">RSS-лента вакансий (https://...)</option>
+                    </select>
+                  </div>
+                  <div class="form-row" style="margin-bottom:8px;">
+                    <label class="field-label">Быстро добавить один источник</label>
+                    <div class="input-with-btn">
+                      <input type="text" id="newSourceIdent" class="input-field" placeholder="@channel, slug или URL…" />
+                      <button type="button" class="btn btn-coral btn-sm" id="btnAddSingleSource">+ Добавить</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-row" style="margin-bottom:8px;">
+                  <label class="field-label">Или вставьте список (через запятую или с новой строки — поддерживает префиксы <code>@ch</code>, <code>greenhouse:slug</code>, <code>ashby:slug</code>, <code>lever:slug</code>, <code>workable:slug</code>, <code>https://...</code>)</label>
+                  <textarea id="bulkSourcesText" class="input-textarea" rows="3" placeholder="@gamedev_remote, @it_jobs_kz&#10;greenhouse:riotgames&#10;ashby:voodoo&#10;workable:zeptolab"></textarea>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="btnBulkAddSources">📥 Массово добавить в базу</button>
+              </div>
+
+              <div class="form-row mt-12">
+                <label class="field-label">LinkedIn + HTTP/SOCKS5-прокси (LinkedIn уже встроен; с IP РФ требуется системный VPN или локальный прокси)</label>
+                <div class="input-with-btn">
+                  <input type="text" id="setProxyUrl" class="input-field" placeholder="Например: socks5://127.0.0.1:10808 или http://127.0.0.1:2080 (пусто = системный VPN)" />
+                  <button type="button" class="btn btn-outline btn-sm" id="btnCheckLinkedin">🔌 Проверить LinkedIn / Прокси</button>
+                </div>
+                <div id="linkedinStatusBox" class="status-box mt-6">LinkedIn Public Jobs API встроен в поиск (Remote + EMEA/Worldwide). Нажмите «Проверить LinkedIn / Прокси», чтобы проверить доступность с вашей сети.</div>
+              </div>
+            </div>
+
+            <!-- 03: AI Model -->
+            <div class="card settings-card" id="sec-llm">
+              <div class="micro-label">03 · ИИ-МОДЕЛЬ</div>
+              <h2 class="settings-title">Локальная Ollama или OpenAI-совместимый API</h2>
+              <p class="card-sub">Мгновенный скоринг работает всегда за 5 мс. Для глубокого разбора, умных писем и прожарки резюме используется выбранная LLM.</p>
+
+              <div class="form-row">
+                <label class="field-label">Провайдер ИИ</label>
+                <select id="setAiProvider" class="input-select">
+                  <option value="ollama">Локальная Ollama (бесплатно на вашем ПК)</option>
+                  <option value="openai">OpenAI / OpenRouter / DeepSeek API</option>
+                  <option value="heuristic">Только быстрый встроенный движок (без LLM)</option>
+                </select>
+              </div>
+
+              <div id="ollamaFields" class="form-grid-2">
+                <div class="form-row">
+                  <label class="field-label">URL Ollama</label>
+                  <input type="text" id="setOllamaUrl" class="input-field" value="http://127.0.0.1:11434" />
+                </div>
+                <div class="form-row">
+                  <label class="field-label">Модель Ollama</label>
+                  <select id="setOllamaModel" class="input-select">
+                    <option value="qwen2.5:3b">qwen2.5:3b (быстрая)</option>
+                    <option value="qwen2.5:7b">qwen2.5:7b (точнее)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="openaiFields" style="display:none;">
+                <div class="form-grid-2">
+                  <div class="form-row">
+                    <label class="field-label">API Base URL</label>
+                    <input type="text" id="setOpenaiBase" class="input-field" placeholder="https://api.openai.com/v1" />
+                  </div>
+                  <div class="form-row">
+                    <label class="field-label">Модель</label>
+                    <input type="text" id="setOpenaiModel" class="input-field" placeholder="gpt-4o-mini / deepseek-chat" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="field-label">API Key</label>
+                  <input type="password" id="setOpenaiKey" class="input-field" placeholder="sk-…" autocomplete="off" />
+                </div>
+              </div>
+
+              <label class="inline-check mt-6">
+                <input type="checkbox" id="setHuntUseLlm" />
+                <span>Запускать тяжёлую LLM на каждую вакансию во время массовой ИИ-охоты (медленнее на CPU, но глубже)</span>
+              </label>
+
+              <div style="display:flex;gap:8px;align-items:center;margin-top:12px;">
+                <div class="status-box" id="ollamaStatusBox" style="flex:1;margin:0;">Проверка локальной Ollama…</div>
+                <button type="button" class="btn btn-outline btn-sm" id="btnCheckOllama">🔄 Проверить</button>
+              </div>
+
+              <div class="ollama-setup-guide" id="ollamaSetupGuide">
+                <strong>🧠 Как установить локальную Ollama (бесплатно, без API-ключей):</strong>
+                <ol style="margin:6px 0 0;padding-left:18px;">
+                  <li>Установите Ollama: на Windows/macOS с <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a>, на Linux командой <code>curl -fsSL https://ollama.com/install.sh | sh</code>.</li>
+                  <li>Скачайте быструю русскоязычную модель: <code>ollama pull qwen2.5:3b</code> (для 8 ГБ RAM) или <code>ollama pull qwen2.5:7b</code> (для 16+ ГБ RAM / GPU).</li>
+                  <li>Убедитесь, что Ollama запущена (<code>ollama serve</code> или иконка в трее), и нажмите <strong>«🔄 Проверить»</strong> выше.</li>
+                </ol>
+              </div>
+            </div>
+
+            <!-- 04: Direct HR Email (Gmail / SMTP) -->
+            <div class="card settings-card" id="sec-smtp">
+              <div class="micro-label">04 · ПРЯМАЯ ОТПРАВКА НА ПОЧТУ HR (GMAIL / ЯНДЕКС / MAIL.RU)</div>
+              <h2 class="settings-title">Отправка откликов с прикреплённым PDF-CV напрямую на email HR</h2>
+              <p class="card-sub">
+                <strong>Важно для Gmail:</strong> обычный пароль от аккаунта Google не работает для SMTP — нужен <strong>16-значный Пароль приложения</strong> (включите 2FA в Google → <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>). Также можно выбрать Яндекс Почту или Mail.ru:
+              </p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px;">
+                <button type="button" class="btn btn-outline btn-xs" data-smtp-preset="gmail">Gmail (smtp.gmail.com:465)</button>
+                <button type="button" class="btn btn-outline btn-xs" data-smtp-preset="yandex">Яндекс (smtp.yandex.ru:465)</button>
+                <button type="button" class="btn btn-outline btn-xs" data-smtp-preset="mailru">Mail.ru (smtp.mail.ru:465)</button>
+              </div>
+
+              <div class="form-grid-2 mt-12">
+                <div class="form-row">
+                  <label class="field-label">SMTP сервер</label>
+                  <input type="text" id="setSmtpHost" class="input-field" value="smtp.gmail.com" />
+                </div>
+                <div class="form-row">
+                  <label class="field-label">Порт (465 SSL или 587 TLS)</label>
+                  <input type="number" id="setSmtpPort" class="input-field" value="465" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label class="field-label">Ваш Email (логин SMTP)</label>
+                  <input type="email" id="setSmtpUser" class="input-field" placeholder="you@gmail.com" />
+                </div>
+                <div class="form-row">
+                  <label class="field-label">Пароль приложения (App Password)</label>
+                  <div class="input-with-btn">
+                    <input type="password" id="setSmtpPass" class="input-field" placeholder="xxxx xxxx xxxx xxxx" autocomplete="off" />
+                    <button class="btn btn-outline" id="btnTestSmtp">Проверить</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label class="field-label">Имя отправителя</label>
+                  <input type="text" id="setSmtpFromName" class="input-field" placeholder="Ваше имя и фамилия" />
+                </div>
+                <div class="form-row">
+                  <label class="field-label">Безопасный лимит писем в сутки (защита от спама)</label>
+                  <input type="number" id="setEmailDailyLimit" class="input-field" min="1" max="50" value="20" />
+                </div>
+              </div>
+              <div class="status-box" id="smtpStatusBox">SMTP ещё не проверялся</div>
+            </div>
+
+            <!-- 05: 3-Mode Telegram Integration (NO my.telegram.org error!) -->
+            <div class="card settings-card" id="sec-telegram">
+              <div class="micro-label">05 · TELEGRAM (РАБОТАЕТ БЕЗ ОШИБКИ MY.TELEGRAM.ORG!)</div>
+              <h2 class="settings-title">Парсинг каналов и отправка откликов в Telegram — 3 способа</h2>
+
+              <div class="status-box ok" id="tgMasterBanner">
+                ✅ <strong>Режим 1 уже работает без ключей:</strong> парсинг 47+ публичных Telegram-каналов через <code>t.me/s/</code> и отправка в 1 клик через <strong>Telegram Desktop (<code>tg://</code>)</strong> с автосохранением PDF-CV в <code>cv_exports/tg_ready/</code> не требуют <code>my.telegram.org</code>!
+              </div>
+
+              <!-- Mode 1: Zero-Key Channel Scanner -->
+              <div class="tg-mode-card">
+                <div class="tg-mode-head">
+                  <strong>📡 Способ 1 · Бесплатный парсинг каналов (0 ключей) + Telegram Desktop</strong>
+                  <span class="badge badge-local_db">Работает сразу ✓</span>
+                </div>
+                <p class="card-sub">
+                  Сканирует открытые каналы напрямую через веб-превью <code>t.me/s/</code>, вытаскивает реальные <code>@username</code> рекрутеров и email, добавляет подходящие вакансии в «Подготовлено».
+                </p>
+                <div class="form-row mt-6">
+                  <label class="field-label">Дополнительные Telegram-каналы для сканирования (через запятую — плюс все 47+ каналов из раздела 02)</label>
+                  <textarea id="setTgChannels" class="input-textarea" rows="2" placeholder="forproducts, product_jobs, foranalysts, marketing_jobs, theyseeku, careerspace"></textarea>
+                </div>
+                <button type="button" class="btn btn-tg btn-sm" id="btnScanTgChannels">📡 Сканировать Telegram-каналы сейчас (без API-ключей)</button>
+              </div>
+
+              <!-- Mode 2: Recommended @BotFather Companion -->
+              <div class="tg-mode-card recommended">
+                <div class="tg-mode-head">
+                  <strong>🤖 Способ 2 · Telegram-бот помощник через @BotFather (пересылка HR за 2 сек)</strong>
+                  <span class="badge badge-telegram" id="tgBotBadge">30 сек · без my.telegram.org</span>
+                </div>
+                <p class="card-sub">
+                  Бот присылает в ваш Telegram <strong>единый чистый пакет</strong> (<code>PDF-CV + PDF-Портфолио + текст письма</code> без служебных шапок) + пульт под ним с ником <code>@hr</code> (копируется в 1 тап) и кнопкой <strong>«✅ Отметить «Откликнулся»»</strong> (сразу обновляет статус в WorkHunter!). В Telegram жмёте <strong>«Переслать» → <code>@hr</code> → «Скрыть имя отправителя»</strong> — и HR сразу получает всё от вашего личного аккаунта!
+                </p>
+                <div class="form-row mt-6">
+                  <label class="field-label">1. Откройте @BotFather → <code>/newbot</code> → скопируйте Bot Token сюда:</label>
+                  <div class="input-with-btn">
+                    <input type="password" id="setTgBotToken" class="input-field" placeholder="1234567890:AAHxxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
+                    <button type="button" class="btn btn-coral btn-sm" id="btnTgBotConnect">🔗 Подключить бота</button>
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+                  <a class="btn btn-soft btn-xs" id="tgBotStartLink" href="https://t.me/BotFather" target="_blank" rel="noopener">Открыть @BotFather ↗</a>
+                  <button type="button" class="btn btn-tg btn-xs" id="btnTgBotDetectChat">✓ 2. Я нажал /start — определить мой чат</button>
+                  <button type="button" class="btn btn-outline btn-xs" id="btnTgBotDisconnect">Отключить бота</button>
+                </div>
+                <div class="status-box" id="tgBotStatusBox">Бот ещё не подключён</div>
+              </div>
+
+              <!-- Mode 3: Optional MTProto (Telethon) with my.telegram.org ERROR fix guide -->
+              <details class="tg-advanced-details">
+                <summary>⚙️ Способ 3 (опционально) · Личный аккаунт MTProto (api_id / api_hash с my.telegram.org)</summary>
+
+                <div class="tg-troubleshoot-box">
+                  <strong>Почему сайт <code>my.telegram.org/apps</code> выдаёт «ERROR» при создании приложения и как это обойти (если нужен прямой MTProto):</strong>
+                  <ol>
+                    <li><strong>Выключите Wi-Fi и любой VPN/прокси</strong> — откройте <code>my.telegram.org/apps</code> с телефона через <strong>мобильный интернет</strong> (IP должен совпадать со страной SIM-карты <code>+7</code>).</li>
+                    <li>Откройте страницу в режиме <strong>Инкогнито</strong> без блокировщиков рекламы (или в другом браузере: Firefox / Safari).</li>
+                    <li>В поле <strong>App title</strong> и <strong>Short name</strong> пишите только латиницу и цифры без пробелов (например <code>WorkHunter26</code> и <code>workhunter26</code>), URL оставьте <code>https://my.telegram.org</code>, платформу выберите <strong>Desktop</strong> (или <strong>Other</strong>).</li>
+                    <li>Если кликали «Create» много раз подряд — Telegram включает временный лимит; подождите <strong>24 часа</strong> и повторите с мобильного интернета 1 раз. <em>(А пока используйте Способ 1 и Способ 2 выше — они работают прямо сейчас!)</em></li>
+                  </ol>
+                </div>
+
+                <div class="form-grid-2 mt-12">
+                  <div class="form-row">
+                    <label class="field-label">Telegram API ID (число)</label>
+                    <input type="text" id="setTgApiId" class="input-field" placeholder="Например: 24819203" />
+                  </div>
+                  <div class="form-row">
+                    <label class="field-label">Telegram API Hash</label>
+                    <input type="password" id="setTgApiHash" class="input-field" placeholder="32-символьный api_hash…" autocomplete="off" />
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-row">
+                    <label class="field-label">Номер телефона аккаунта Telegram</label>
+                    <div class="input-with-btn">
+                      <input type="text" id="setTgPhone" class="input-field" placeholder="+79001234567" />
+                      <button type="button" class="btn btn-tg btn-sm" id="btnTgSendCode">📲 Отправить код</button>
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <label class="field-label">Безопасный лимит новых диалогов в сутки</label>
+                    <input type="number" id="setTgDailyLimit" class="input-field" min="1" max="30" value="12" />
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-row">
+                    <label class="field-label">Код подтверждения из Telegram</label>
+                    <input type="text" id="setTgCode" class="input-field" placeholder="5 цифр из сообщения Telegram" />
+                  </div>
+                  <div class="form-row">
+                    <label class="field-label">Облачный пароль 2FA (если включён)</label>
+                    <div class="input-with-btn">
+                      <input type="password" id="setTg2fa" class="input-field" placeholder="Оставьте пустым, если нет 2FA" autocomplete="off" />
+                      <button type="button" class="btn btn-coral btn-sm" id="btnTgVerifyCode">✓ Войти</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+                  <button type="button" class="btn btn-outline btn-xs" id="btnTgLogout">Выйти из MTProto</button>
+                </div>
+                <div class="status-box" id="tgStatusBox">MTProto не подключён (необязателен при использовании Способа 1 или 2)</div>
+              </details>
+            </div>
+
+            <!-- 06: Auto-Hunt Presets -->
+            <div class="card settings-card" id="sec-presets">
+              <div class="card-head-row">
+                <div>
+                  <div class="micro-label">06 · АВТОПОИСК И ПРЕСЕТЫ</div>
+                  <h2 class="settings-title">Поисковые пресеты для ИИ-охоты</h2>
+                </div>
+                <button class="btn btn-outline btn-sm" id="btnAddPresetModal">+ Новый пресет</button>
+              </div>
+              <div class="form-grid-2 mt-12">
+                <div class="form-row">
+                  <label class="field-label">Лимит вакансий на 1 пресет за запуск</label>
+                  <input type="number" id="setHuntLimit" class="input-field" min="3" max="30" value="10" />
+                </div>
+                <div class="form-row">
+                  <label class="field-label">Фоновый автозапуск</label>
+                  <select id="setHuntInterval" class="input-select">
+                    <option value="0">Только вручную</option>
+                    <option value="60">Каждый час</option>
+                    <option value="180">Каждые 3 часа</option>
+                    <option value="360">Каждые 6 часов</option>
+                  </select>
+                </div>
+              </div>
+              <div class="presets-manage-list" id="settingsPresetsList"></div>
+            </div>
+
+            <!-- 07: Appearance -->
+            <div class="card settings-card" id="sec-appearance">
+              <div class="micro-label">07 · ОФОРМЛЕНИЕ</div>
+              <h2 class="settings-title">Тема интерфейса</h2>
+              <div class="theme-cards">
+                <button class="theme-card" data-theme-choice="light">
+                  <span class="theme-emoji">☀️</span>
+                  <strong>Светлая</strong>
+                  <span class="muted-text">Минималистичная</span>
+                </button>
+                <button class="theme-card" data-theme-choice="dark">
+                  <span class="theme-emoji">🌙</span>
+                  <strong>Тёмная</strong>
+                  <span class="muted-text">Ночной режим</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Vacancy Detail Slide-Over Drawer -->
+  <div class="drawer-backdrop" id="vacancyDrawerBackdrop" style="display:none;">
+    <div class="drawer-panel" id="vacancyDrawer">
+      <div class="drawer-header">
+        <div>
+          <div class="drawer-badges" id="drawerBadges"></div>
+          <h2 class="drawer-title" id="drawerTitle">Загрузка…</h2>
+          <div class="drawer-company" id="drawerCompany"></div>
+        </div>
+        <button class="icon-close-btn" id="drawerCloseBtn" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </div>
+  </div>
+
+  <!-- Add Preset Modal -->
+  <div class="modal-backdrop" id="presetModalBackdrop" style="display:none;">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Новый поисковый пресет</h3>
+        <button class="icon-close-btn" id="presetModalClose">✕</button>
+      </div>
+      <form id="newPresetForm" class="modal-body">
+        <div class="form-row">
+          <label class="field-label">Название пресета</label>
+          <input type="text" id="npName" class="input-field" required placeholder="Например: Python Developer (Москва · Офис/Гибрид)" />
+        </div>
+        <div class="form-row">
+          <label class="field-label">Поисковый запрос (профессия / стек)</label>
+          <input type="text" id="npSearch" class="input-field" required placeholder="Python Developer" />
+        </div>
+        <div class="form-row">
+          <label class="field-label">Формат работы</label>
+          <div class="check-pills" id="npWorkFormats">
+            <label class="check-pill"><input type="checkbox" value="remote" checked /> <span>Удалёнка</span></label>
+            <label class="check-pill"><input type="checkbox" value="hybrid" checked /> <span>Гибрид</span></label>
+            <label class="check-pill"><input type="checkbox" value="office" checked /> <span>Офис</span></label>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label class="field-label">Город (опционально)</label>
+            <input type="text" id="npCity" class="input-field" placeholder="Москва, СПб, Казань…" />
+          </div>
+          <div class="form-row">
+            <label class="field-label">Регион</label>
+            <select id="npLocation" class="input-select">
+              <option value="russia">Россия</option>
+              <option value="cis">СНГ</option>
+              <option value="any">Любая страна</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="field-label">Период</label>
+          <select id="npPeriod" class="input-select">
+            <option value="week">За неделю</option>
+            <option value="month" selected>За месяц</option>
+            <option value="day">За сутки</option>
+          </select>
+        </div>
+        <label class="inline-check">
+          <input type="checkbox" id="npWorldwide" />
+          <span>Также включать Worldwide Remote площадки</span>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="presetModalCancel">Отмена</button>
+          <button type="submit" class="btn btn-coral">Создать пресет</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Portfolio Projects Editor Modal -->
+  <div class="modal-backdrop" id="portfolioModalBackdrop" style="display:none;">
+    <div class="modal-card" style="max-width:680px;max-height:86vh;overflow-y:auto;">
+      <div class="modal-head">
+        <h3>✏️ Редактор проектов портфолио</h3>
+        <button class="icon-btn" id="portfolioModalClose">✕</button>
+      </div>
+      <p class="card-sub" style="margin-top:0;">
+        Добавьте свои проекты, кейсы и метрики — они сразу обновятся на дашборде, слайдах и в PDF-презентации.
+      </p>
+      <div id="portfolioEditorList" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div class="modal-actions" style="justify-content:space-between;margin-top:14px;">
+        <button type="button" class="btn btn-outline btn-sm" id="btnAddPortfolioProject">+ Добавить проект</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm" id="portfolioModalCancel">Отмена</button>
+          <button type="button" class="btn btn-coral btn-sm" id="btnSavePortfolioProjects">💾 Сохранить портфолио</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form Autofill Modal (Google Forms / Playrix / ATS) -->
+  <div class="modal-backdrop" id="autofillModalBackdrop" style="display:none;">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="modal-head">
+        <h3>📝 Автозаполнение формы (Google Forms · ATS · Карьерные сайты)</h3>
+        <button class="icon-btn" id="autofillModalClose">✕</button>
+      </div>
+      <p class="card-sub" style="margin-top:0;">
+        Вставьте любую ссылку (Google Form, Greenhouse, Ashby, Lever, Workable или карьерный портал). WorkHunter откроет <strong>видимое окно браузера</strong>, заполнит поля профиля, прикрепит PDF-CV и ответит на вопросы анкеты — и остановится перед кнопкой «Отправить», чтобы вы проверили и прошли капчу.
+      </p>
+      <div class="form-row">
+        <label class="field-label">Ссылка на анкету / вакансию</label>
+        <input type="url" id="afModalUrl" class="input-field" placeholder="https://docs.google.com/forms/... или https://boards.greenhouse.io/..." />
+      </div>
+      <div class="form-row">
+        <label class="field-label">Профиль резюме (для PDF-CV и ответов ИИ)</label>
+        <select id="afModalResume" class="input-select"></select>
+      </div>
+      <div class="form-row">
+        <label class="field-label">Сопроводительное письмо / «О себе» (опционально)</label>
+        <textarea id="afModalLetter" class="input-textarea" rows="3" placeholder="Оставьте пустым — ИИ ответит на вопросы анкеты на основе выбранного резюме и портфолио"></textarea>
+      </div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;">
+        <label class="inline-check">
+          <input type="checkbox" id="afModalPortfolio" />
+          <span>📎 Также прикрепить файл Портфолио PDF (ссылка вставляется автоматически)</span>
+        </label>
+        <label class="inline-check">
+          <input type="checkbox" id="afModalUseLlm" checked />
+          <span>🤖 ИИ-ответы на открытые вопросы (Ollama/OpenAI)</span>
+        </label>
+      </div>
+      <div class="status-box" id="afModalStatusBox">Готово к запуску. Если Google Form просит вход — нажмите «🔐 Войти в Google» один раз, сессия сохранится навсегда.</div>
+      <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px;">
+        <button type="button" class="btn btn-outline btn-sm" id="btnAfOpenProfile" title="Открывает постоянный профиль Chromium, чтобы 1 раз войти в Google">🔐 Войти в Google (1 раз)</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-dark btn-sm" id="btnAfModalStop" style="display:none;">Остановить</button>
+          <button type="button" class="btn btn-coral btn-sm" id="btnAfModalStart">📝 Открыть и заполнить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/static/app.js?v=12"></script>
+</body>
+</html>
